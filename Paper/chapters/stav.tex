@@ -1,1 +1,112 @@
 \section{Súčasný stav riešenej problematiky}
+
+\subsection*{Firewall}
+
+Firewall je hardvér, softvér alebo kombinácia oboch, ktorý sa používa na zabránenie neoprávnenému prístupu programov alebo sieťových používateľov k súkromnej sieť a/alebo prístupu k jednému počítaču. \cite{cisco-firewwall}
+
+Rozlišujeme niekoľko typov firewallov:
+\begin{itemize}
+    \item \textbf{Packet filter} - funguje iba na IP vrstve, rozhodnutia sú vykonané na základe zdrojovej a cieľovej IP adresy, pokročilé filtre môžu pracovať s vyššími vrstvami (link a transport), umožňuje lepšie možnosti nastavenia, dokáže kontrolovať konkrétne poskytovanie služieb, má vyšší výkon pri spracovaní požiadaviek. Pre zmenu konfigurácie nie je nutné zastaviť bežiace aplikácie.
+    \item \textbf{Stateful firewall} - uchováva tabuľku všetkých naviazaných spojení, slúži na detekciu, či sú pakety súčasťou otvoreného spojenia alebo nie. Pre zmenu konfigurácie nie je nutné zastaviť bežiace aplikácie.
+    \item \textbf{Application proxy} - funguje na aplikačnej vrstve. Umožňuje identifikáciu užívateľov, každá služba musí používať separátne proxy, čo si vyžaduje upravenie klientskych programov.
+\end{itemize}
+
+Hardvérový firewall funguje väčšinou v kombinácii so smerovačom/prepínačom cez Ethernet porty.
+Typicky sú založené na Linuxe a pravidlá sú konfigurované pomocou skriptov.
+Sú menej flexibilné ako softvérové firewally, zato však poskytuje viac funkcií.
+
+Softvérový firewall na Windowse poskytuje množstvo riešení, typicky sa používa ako antivírusový program.
+Na Linuxe na nazýva Netfilter a je popísaný nižšie.
+
+\subsection*{Netfilter}
+
+Netfilter je nástroj, ktorý umožňuje ovládať a sledovať prevádzku sieťových rozhraní Linuxových distribúcií.
+Je možné ho ovládať pomocou nástroja Iptables alebo Nftables.
+Konfigurácia sa vykonáva pomocou pravidiel, podľa ttorých sa Netfilter rozhoduje, čo sa bude s daným paketom robiť.
+Každé pravidlo patrí do jednej z tabuliek a vzťahuje sa na jeden reťazec.
+Každá z tabuliek obsahuje preddefinované reťazce odpovedajúce niektorej z frází spracovávania paketu.
+Pokiaľ nie je nájdené vyhovujúce pravidlo, použije sa východzia akcia pre reťazec. \cite{zbk-skripto}
+
+Pakety putujú Netfiltrom pevne danou cestou a je možné ich kontrolovať v piatich rôznych fázach:
+\begin{itemize}
+    \item \textbf{PREROUTING} - novo prichádzajúce pakety, ktoré ešte neprešli smerovaním. Je u nich možné zmeniť cieľovú IP adresu a port. Po smerovaní pokračujú buď do INPUT alebo do FORWARD.
+    \item \textbf{INPUT} - prichádzajúce pakety, ktoré prešli smerovaním a sú určené pre nejakú lokálnu službu. Je možné určiť, z ktorého rozhrania prišli. Pokiaľ to pravidlá dovolia, budú predané konkrétnej aplikácii.
+    \item \textbf{OUTPUT} - lokálne vytvorené odchádzajúce pakety, ktoré ešte neprešli smerovaním. Je možné zistiť, ktorým rozhraním budú pravdepodobne odoslané. Po smerovaní pokračujú do POSTROUTING.
+    \item \textbf{FORWARD} - pakety, ktoré prešli smerovaním a sú určené inému počítači. Mali by sa preposlať ďalej. Je známe vstupné aj výstupné rozhranie. Pokiaľ je preposielanie schválené, pokračujú do POSTROUTING. Preposielanie sa musí povoliť priamo v jadre.
+    \item \textbf{POSTROUTING} - pakety, ktoré prešli smerovaním a opustia počítač. Je možné zmeniť odchádzajúcu IP adresu.
+\end{itemize}
+
+\subsection*{IPtables}
+
+IPtables pracuje s tromi základními tabuľkami: \cite{zbk-skripto}
+\begin{itemize}
+    \item \textbf{filter} - východzia tabuľka, je určená k filtrovaniu prichádzajúcich paketov. Sú v nej dostupné reťazce INPUT, OUTPUT a FORWARD.
+    \item \textbf{nat} - tabuľka používaná pre preklad adries v reťazcoch PREROUTING a POSTROUTING, menej často aj v OUTPUT.
+    \item \textbf{mangle} - v tejto tabuľke je možné meniť niektoré ďalšie hodnoty v IP hlavičke (TOS, TTL) a označiť pakety. Značka nie je súčasťou paketu a zaniká s odchodom paketu. Pracuje so všetkými piatimi definovanými reťazcami.
+\end{itemize}
+
+Ďalej je nutné uviesť, čo sa má s paketom stať. Medzi základné akcie patrí:
+\begin{itemize}
+    \item \textbf{ACCEPT} - paket je schválený a pokračuje ďalej v ceste.
+    \item \textbf{DROP} - paket je zahodený.
+    \item \textbf{REJECT} - paket je zahodený a generuje sa icmp správa.
+    \item \textbf{názov iného reťazca} - spracovanie paketu sa predá inému reťazci.
+    \item \textbf{RETURN} - vráti sa do predchádzajúceho reťazca a pokračuje nasledujúcim paketom alebo pokiaľ sa nie je kam vrátiť, postupuje sa podľa východzieho pravidla pre reťazec.
+    \item \textbf{QUEUE} - predá paket užívateľskému rozhraniu.
+    \item \textbf{DNAT} - mení cieľovú adresu alebo port paketu.
+    \item \textbf{SNAT} - mení zdrojovú adresu alebo port paketu.
+    \item \textbf{MASQUARADE} - podobné SNAT, ale adresa sa zisťuje zo zadaného rozhrania.
+    \item \textbf{REDIRECT} - zmení cieľovú adresu na svoju, prípadne zmení aj cieľový port.
+    \item \textbf{TARPIT} - otvorí TCP spojenie a okamžite nastaví veľkosť okna na nula. Ignoruje pokusy vzdialenej strany o uzavrenie spojenia. Po 12 - 24 minútach je spojenie druhou stranou násilne ukončené.
+\end{itemize}
+
+\begin{figure}[H]
+    \includegraphics[width=1\linewidth]{images/nftables.png}
+    \caption{Fázy ciest v IPtables \cite{netfilter-image}}
+\end{figure}
+
+\subsection*{Nftables}
+
+Základom Nftables je virtuálny stroj v jadre, ktorý je schopný spracovávať bytecode, na rozdie od IPtables, ktoré pracujú na znalosti princípov a protokolov.
+Základný nástroj sa volá nft, pričom existuje kompatibilná vrstva s IPtables.
+Narozdiel od IPtables tabuľky a reťazce nie sú fixné, čo umožňuje definovať viacero akcií v rámci jedného pravidla.
+
+Tabuľky sú najvšeobecnejší object v Nftables a neexistujú žiadne predvolené tabuľky.
+Každá tabuľka má pevne stanovenú skupinu adries, pre ktoré platia, ktorými sú \textbf{ip, ip6, inet, arp, bridge}.
+Skupina inet dokáže spracovávať IPv4 aj IPv6 pravidlá.
+
+Účelom reťazcov je dodržiavať pravidlá.
+Narozdiel od IPtables nemajú Nftables žiadne preddefinované reťazce.
+Preto ak ich nedefinujeme a nezavesíme na správne miesto v network stacku (hook) nebude cez ne prechádzať žiadna prevádzka. \cite{nftables-chains}
+
+Existujú dva typy reťazcov:
+\begin{itemize}
+    \item \textbf{base} - fungujú ako vstupný bod a sú zavesené na uvedených bodoch v stacku.
+    
+    Možné typy base reťazcov:
+    \begin{itemize}
+        \item \textbf{filter} - slúži pre filtrovanie paketov. Podporuje všetky skupiny.
+        \item \textbf{route} - používa sa pre presmerovanie paketov, ak sa zmení pole IP hlavičky alebo značka paketu. Podobné tabuľke mangle pri IPtables, ale iba pre OUTPUT hook. Podporované sú skupiny ip, ip6 a inet.
+        \item \textbf{nat} - používa sa pre preklad adries. Do tohto reťazca sa dostane iba prvý paket, ostatné pakety ho obchádzajú. Nie je preto určené pre filtrovanie prevádzky. Podporuje skupiny arp a bridge.
+    \end{itemize}
+
+    Možné typy hookov:
+    \begin{itemize}
+        \item \textbf{INGRESS} - vidí pakety ihneď po odoslaní zo sieťovej karty, ešte pred PREROUTING. Zavedený od Linux kernelu 4.2/5.10.
+        \item \textbf{PREROUTING} - novo prichádzajúce pakety, ktoré ešte neprešli smerovaním. Je u nich možné zmeniť cieľovú IP adresu a port. Po smerovaní pokračujú buď do INPUT alebo do FORWARD.
+    \item \textbf{INPUT} - prichádzajúce pakety, ktoré prešli smerovaním a sú určené pre nejakú lokálnu službu. Je možné určiť, z ktorého rozhrania prišli. Pokiaľ to pravidlá dovolia, budú predané konkrétnej aplikácii.
+    \item \textbf{OUTPUT} - lokálne vytvorené odchádzajúce pakety, ktoré ešte neprešli smerovaním. Je možné zistiť, ktorým rozhraním budú pravdepodobne odoslané. Po smerovaní pokračujú do POSTROUTING.
+    \item \textbf{FORWARD} - pakety, ktoré prešli smerovaním a sú určené inému počítači. Mali by sa preposlať ďalej. Je známe vstupné aj výstupné rozhranie. Pokiaľ je preposielanie schválené, pokračujú do POSTROUTING. Preposielanie sa musí povoliť priamo v jadre.
+    \item \textbf{POSTROUTING} - pakety, ktoré prešli smerovaním a opustia počítač. Je možné zmeniť odchádzajúcu IP adresu.
+    \end{itemize}
+
+    \item \textbf{regular} - nie sú nikde priamo pripojené a používajú sa pre presmerovanie trafficu s ostatným reťazcov.
+\end{itemize}
+
+
+
+\begin{figure}[H]
+    \includegraphics[width=1\linewidth]{images/nf-hooks.png}
+    \caption{Fázy ciest v Nftables \cite{netfilter-hooks}}
+\end{figure}
+

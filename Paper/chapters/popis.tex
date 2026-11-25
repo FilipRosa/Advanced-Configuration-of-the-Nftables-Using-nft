@@ -13,9 +13,43 @@ Všetky IP adresy a rozhrania je možné vyčítať z obrázku.
 
 \subsection{Základné techniky}
 
+Vytvoríme si tabuľku filter a základné reťazce.
 
+\textit{Poznámka:} vnútri bloku \{...\}  sa musia všetky ; escapovať.
+Shell taktiež odstraňuje dvojité úvodzovky, všetky reťazce sa preto musia zapisovať do jednoduchých úvodzoviek.
 
+\begin{lstlisting}
+nft add table ip filter
+nft add chain ip filter input { type filter hook input priority 0 \; policy accept \; }
+nft add chain ip filter forward { type filter hook forward priority 0 \; policy accept \; }
+\end{lstlisting}
 
+Pre nastaveenie default policy na drop (všetko, čo nie je explicitne akceptované je zahodené) použije pravidlo
+\begin{lstlisting}
+nft add chain ip filter input { policy drop \; }
+\end{lstlisting}
+
+Pre zahodenie všetkého určeného pre firewall okrem paketov z 1.2.3.2.
+\begin{lstlisting}
+nft add rule ip filter input ip saddr 1.2.3.2 accept
+\end{lstlisting}
+
+Pre zakázanie prístupu k SSH okrem zdroju 1.2.3.2.
+\begin{lstlisting}
+nft insert rule ip filter input tcp dport 22 drop
+nft list chain ip filter input
+\end{lstlisting}
+
+Stateful filtering. Povoľuje odpovede z už vopred nadviazaných spojení a z loopback interface.
+Všetky aktuálne pravidlá sa zmažú.
+\begin{lstlisting}
+nft flush chain ip filter input
+nft add rule ip filter input ct state established,related accept
+nft add rule ip filter input ct state invalid drop
+nft add rule ip filter input iif lo accept
+nft add rule ip filter input tcp dport 22 drop
+nft add rule ip filter input ip saddr 1.2.3.2 accept
+\end{lstlisting}
 
 \subsection{Pokročilé techniky}
 
@@ -55,3 +89,28 @@ Všetky IP adresy a rozhrania je možné vyčítať z obrázku.
 
 
 \subsubsection*{Maps}
+
+Mapy ukladajú páry kľúč-hodnota, podobne ako slovníky/asociatívne polia.
+Je možné zadať pole paketu (napr. TCP port) a odkazovať na mapu, aby sa vyhľadal prvok mapy, ktorého kľúč sa zhoduje s hodnotou poľa paketu.
+Ako výsledok je vrátená hodnota tohto prvku v mape.
+
+Nasledujúce pravidlo používa mapu pre DNAT pakety na rôzne cieľové IP adresy v závislosti od cieľového UDP portu.
+
+\begin{lstlisting}
+nft add rule ip nat prerouting dnat to tcp dport map { 80 : 192.168.1.100, 8888 : 192.168.1.101 }
+\end{lstlisting}
+
+Je možné taktiež deklarovať pomenované mapy, do ktorých potom môžeme kedykoľvek pridávať alebo odstraňovať prvky.
+Samotná mapa sa stará iba o dátové typy svojich kľúčov a hodnôt.
+
+Pre príklad najprv definujeme mapu, ktorá mapuje cieľové TCP porty na zdrojové IP adresy.
+Potom môžeme vykonať SNAT.
+Upraviť ho môžeme pridaním alebo odstránením prvkov v mape.
+Odchádzajúce pakety do TCP/80 používajú zdrojovú IP adresu 192.168.1.100, tie do TCP/8888 sú SNATované na 192.168.1.101.
+
+\begin{lstlisting}
+nft add rule ip nat postrouting snat to tcp dport map @porttoip
+nft add map nat porttoip  { type inet_service: ipv4_addr\; }
+nft add element nat porttoip { 80 : 192.168.1.100, 8888 : 192.168.1.101 }
+\end{lstlisting}
+

@@ -73,10 +73,83 @@ nft add rule ip filter input ip saddr 1.2.3.2 accept
 
 \subsubsection*{NATing}
 
+\textbf{Stateful NAT}
 
+Najbežnejší spôsob vykonávania NAT.
 
+Source NAT
 
+Používa sa pre presmerovanie prevádzky z lokálnej siete na internet pomocou NAT.
+Je nutné vytvoriť novú tabuľku POSTROUTING.
 
+\begin{lstlisting}
+nft add table nat
+nft 'add chain nat postrouting { type nat hook postrouting priority 100 ; }'
+nft add rule nat postrouting ip saddr 192.168.1.0/24 oif eth0 snat to 1.2.3.4
+\end{lstlisting}
+
+Destination NAT
+
+\begin{lstlisting}
+nft add table nat
+nft 'add chain nat prerouting { type nat hook prerouting priority -100; }'
+nft 'add rule nat prerouting iif eth0 tcp dport { 80, 443 } dnat to 192.168.1.120'
+\end{lstlisting}
+
+Maškaráda
+
+Jedná sa o špeciálny prípad SNAT, kde sa zdrojová adresa automaticky nastaví na adresu výstupného rozhrania.
+
+\begin{lstlisting}
+nft add rule nat postrouting masquerade
+\end{lstlisting}
+
+Redirect
+
+Presmerovanie má význam len v predbežných smerovacích a výstupných reťazcoch NAT.
+
+Použitím presmerovania sa pakety posielajú na lokálny počítač.
+Ide o špeciálny prípad DNAT, kde je cieľom aktuálny počítač.
+
+\begin{lstlisting}
+nft add rule nat prerouting redirect
+nft add rule nat prerouting tcp dport 22 redirect to 2222
+nft add rule nat output tcp dport 853 redirect to 10053
+\end{lstlisting}
+
+NAT flagy
+
+random: randomize source port mapping.
+fully-random: full port randomization.
+persistent: gives a client the same source-/destination-address for each connection.
+
+\begin{lstlisting}
+nft add rule nat postrouting masquerade random,persistent
+nft add rule nat postrouting ip saddr 192.168.1.0/24 oif eth0 snat to 1.2.3.4 fully-random
+\end{lstlisting}
+
+\textbf{Stateless NAT}
+
+Tento typ NAT modifikuje každý paket podľa zadaných pravidiel bez akéhokoľvek ďalšieho sledovania stavu alebo pripojenia.
+Platí to pre mapovanie 1:1 a je rýchlejší ako stateful NAT.
+
+Musí sa vypnúť sledovanie pripojenia pre upravené pakety, začlenením slova \textbf{notrack} do pravidla.
+Týmto sa k paketu pripojí šablóna záznamu sledovania pripojenia, ktorá dá jadru conntrack pokyn aby neinicializovalo nový záznam v tabuľke conntrack.
+Je nutné použitie hooku na úrovni priority raw alebo nižšej.
+V opačnom prípade sa notrack ignoruje.
+
+Nižšie uvedená sada pravidiel ukazuje, ako prepísať cieľovú IP adresu aj port pre každý paket.
+Pravidlá ovplyvňujú všetky TCP pakety prichádzajúce na všetky rozhrania.
+
+\begin{lstlisting}
+table inet raw {
+    chain prerouting {
+        type filter hook prerouting priority raw; policy accept;
+        ip protocol tcp ip  daddr set 192.168.1.100 tcp dport set 10 notrack
+        ip6 nexthdr tcp ip6 daddr set fe00::1       tcp dport set 10 notrack
+    }
+}
+\end{lstlisting}
 
 
 \subsubsection*{Rule sets and structures}

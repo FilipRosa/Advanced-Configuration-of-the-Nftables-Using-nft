@@ -2,7 +2,7 @@
 
 \subsection*{Firewall}
 
-Firewall je hardvér, softvér alebo kombinácia oboch, ktorý sa používa na zabránenie neoprávnenému prístupu programov alebo sieťových používateľov k súkromnej sieť a/alebo prístupu k jednému počítaču. \cite{cisco-firewwall}
+Firewall je hardvér, softvér alebo kombinácia oboch, ktorý sa používa na zabránenie neoprávnenému prístupu programov alebo sieťových používateľov k súkromnej sieti a/alebo prístupu k jednému počítaču. \cite{cisco-firewwall}
 
 Rozlišujeme niekoľko typov firewallov:
 \begin{itemize}
@@ -13,7 +13,7 @@ Rozlišujeme niekoľko typov firewallov:
 
 Hardvérový firewall funguje väčšinou v kombinácii so smerovačom/prepínačom cez Ethernet porty.
 Typicky sú založené na Linuxe a pravidlá sú konfigurované pomocou skriptov.
-Sú menej flexibilné ako softvérové firewally, zato však poskytuje viac funkcií.
+Sú menej flexibilné ako softvérové firewally, zato však poskytujú viac funkcií.
 
 Softvérový firewall na Windowse poskytuje množstvo riešení, typicky sa používa ako antivírusový program.
 Na Linuxe na nazýva Netfilter a je popísaný nižšie.
@@ -22,7 +22,7 @@ Na Linuxe na nazýva Netfilter a je popísaný nižšie.
 
 Netfilter je nástroj, ktorý umožňuje ovládať a sledovať prevádzku sieťových rozhraní Linuxových distribúcií.
 Je možné ho ovládať pomocou nástroja Iptables alebo Nftables.
-Konfigurácia sa vykonáva pomocou pravidiel, podľa ttorých sa Netfilter rozhoduje, čo sa bude s daným paketom robiť.
+Konfigurácia sa vykonáva pomocou pravidiel, podľa ktorých sa Netfilter rozhoduje, čo sa bude s daným paketom robiť.
 Každé pravidlo patrí do jednej z tabuliek a vzťahuje sa na jeden reťazec.
 Každá z tabuliek obsahuje preddefinované reťazce odpovedajúce niektorej z frází spracovávania paketu.
 Pokiaľ nie je nájdené vyhovujúce pravidlo, použije sa východzia akcia pre reťazec. \cite{zbk-skripto}
@@ -69,9 +69,9 @@ IPtables pracuje s tromi základními tabuľkami: \cite{zbk-skripto}
 
 Základom Nftables je virtuálny stroj v jadre, ktorý je schopný spracovávať bytecode, na rozdie od IPtables, ktoré pracujú na znalosti princípov a protokolov.
 Základný nástroj sa volá nft, pričom existuje kompatibilná vrstva s IPtables.
-Narozdiel od IPtables tabuľky a reťazce nie sú fixné, čo umožňuje definovať viacero akcií v rámci jedného pravidla.
+Narozdiel od IPtables tabuľky reťazce nie sú fixné, čo umožňuje definovať viacero akcií v rámci jedného pravidla.
 
-Tabuľky sú najvšeobecnejší object v Nftables a neexistujú žiadne predvolené tabuľky.
+Tabuľky sú najvšeobecnejší objekt v Nftables a neexistujú žiadne predvolené tabuľky.
 Každá tabuľka má pevne stanovenú skupinu adries, pre ktoré platia, ktorými sú \textbf{ip, ip6, inet, arp, bridge}.
 Skupina inet dokáže spracovávať IPv4 aj IPv6 pravidlá.
 
@@ -90,6 +90,7 @@ Existujú dva typy reťazcov:
         \item \textbf{nat} - používa sa pre preklad adries. Do tohto reťazca sa dostane iba prvý paket, ostatné pakety ho obchádzajú. Nie je preto určené pre filtrovanie prevádzky. Podporuje skupiny arp a bridge.
     \end{itemize}
 
+    \newpage
     Možné typy hookov:
     \begin{itemize}
         \item \textbf{INGRESS} - vidí pakety ihneď po odoslaní zo sieťovej karty, ešte pred PREROUTING. Zavedený od Linux kernelu 4.2/5.10.
@@ -100,7 +101,7 @@ Existujú dva typy reťazcov:
     \item \textbf{POSTROUTING} - pakety, ktoré prešli smerovaním a opustia počítač. Je možné zmeniť odchádzajúcu IP adresu.
     \end{itemize}
 
-    \item \textbf{regular} - nie sú nikde priamo pripojené a používajú sa pre presmerovanie trafficu s ostatným reťazcov.
+    \item \textbf{regular} - nie sú nikde priamo pripojené a používajú sa pre presmerovanie prevádzky ostatným reťazcov.
 \end{itemize}
 
 \begin{figure}[H]

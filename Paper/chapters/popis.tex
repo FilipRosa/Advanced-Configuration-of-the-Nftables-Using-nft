@@ -24,214 +24,144 @@ nft add chain ip filter input { type filter hook input priority 0 \; policy acce
 nft add chain ip filter forward { type filter hook forward priority 0 \; policy accept \; }
 \end{lstlisting}
 
-Pre nastaveenie default policy na drop (všetko, čo nie je explicitne akceptované je zahodené) použije pravidlo
+Nastavíme pravidlo tak, aby všetko, čo nie je explicitne akceptované bolo zahodené.
 \begin{lstlisting}
 nft add chain ip filter input { policy drop \; }
 \end{lstlisting}
 
-Pre zahodenie všetkého určeného pre firewall okrem paketov z 1.2.3.2.
+Môžeme pridať pravidlo pre zahodenie všetkého určeného pre firewall okrem paketov z 1.2.3.2.
 \begin{lstlisting}
 nft add rule ip filter input ip saddr 1.2.3.2 accept
 \end{lstlisting}
 
-Pre zakázanie prístupu k SSH okrem zdroju 1.2.3.2.
+Ak chceme zakázať prístup k SSH okrem zdroju 1.2.3.2.
 \begin{lstlisting}
 nft insert rule ip filter input tcp dport 22 drop
-nft list chain ip filter input
 \end{lstlisting}
 
-Stateful filtering. Povoľuje odpovede z už vopred nadviazaných spojení a z loopback interface.
-Všetky aktuálne pravidlá sa zmažú.
+Nasledujúcimi pravidlami si zobrazíme alebo vymažeme jednotlivé tabuľky.
 \begin{lstlisting}
+nft list chain ip filter input
 nft flush chain ip filter input
-nft add rule ip filter input ct state established,related accept
-nft add rule ip filter input ct state invalid drop
-nft add rule ip filter input iif lo accept
-nft add rule ip filter input tcp dport 22 drop
-nft add rule ip filter input ip saddr 1.2.3.2 accept
 \end{lstlisting}
+
 
 \subsection{Pokročilé techniky}
 
-
-
 \subsubsection*{Rule binding}
 
+Pri väčšom počte pravidiel môže byť vhodné rozdeliť ich do viacerých reťazcov podľa typu spracovávanej prevádzky. Takáto organizácia umožňuje oddeliť jednotlivé časti konfigurácie firewallu a zjednodušiť jej správu.
 
+V nasledujúcom príklade je vytvorený samostatný reťazec pre spracovanie SSH prevádzky.
+SSH prístup na Ubuntu server je povolený len z \texttt{1.2.3.2} a ostatné SSH spojenia sú po spracovaní v reťazci \texttt{ssh\_rules} zahodené.
 
-
-
-
+\begin{lstlisting}
+nft add chain ip filter ssh_rules
+nft add rule ip filter input tcp dport 22 jump ssh_rules
+nft add rule ip filter ssh_rules ip saddr 1.2.3.2 accept
+nft add rule ip filter ssh_rules drop
+\end{lstlisting}
 
 \subsubsection*{Counters}
 
-Counter počíta celkový počet paketov aj celkový počet bajtov, ktoré zaznamenal od posledného resetovania.
-Je potrebné explicitne zadať počítadlo pre každé pravidlo, ktoré chceme počítať.
+Counter počíta celkový počet paketov aj celkový počet bajtov, ktoré zaznamenal od posledného resetovania. Je možné ho pridať ku konkrétnemu pravidlu a následne sledovať, koľkokrát bolo dané pravidlo použité.
 
-\textbf{Anonymný counter}
-
-Jedná sa o lokálne počítadlo pre jedno pravidlo, v ktorom sa nachádza.
-Nasledujúci príklad používa anonymné počítadlo na počítanie celej TCP prevádzky smerovanej na localhost.
+Nasledujúci príklad počíta SSH prevádzku smerujúcu z PC1 do verejnej siete.
 
 \begin{lstlisting}
-table ip counter_demo {
-    chain IN {
-        type filter hook input priority filter; policy drop;
-
-        ip protocol tcp counter
-    }
-}
+nft add counter ip filter pc1_to_pc4
+nft list counter ip filter pc1_to_pc4
+nft add rule ip filter forward ip saddr 10.0.0.2 ip daddr 1.2.3.2 counter name pc1_to_pc4
 \end{lstlisting}
 
-\textbf{Pomenovaný counter}
-
-Pomenované počítadlá je možné použiť vo viacerých pravidlách.
-
-Príklad definuje dve počítadlá a používa ich pre pravidelné počítanie http(s) a smtp paketov smerovaných na localhost.
+Po vytvorení pravidla je možné si zobraziť hodnotu počítadla.
 
 \begin{lstlisting}
-table inet named_counter_demo {
-
-    counter cnt_http {
-        comment "count both http and https packets"
-    }
-
-    counter cnt_smtp {
-    }
-
-    chain IN {
-        type filter hook input priority filter; policy drop;
-
-        tcp dport   25 counter name cnt_smtp
-        tcp dport   80 counter name cnt_http
-        tcp dport  443 counter name cnt_http
-   }
-}
+nft list counter ip filter pc1_ssh
 \end{lstlisting}
 
-Počítadlá môžeme vypísať, čítať a vynulovať.
+Pre vynulovanie počítadla použijeme nasledujúci príkaz.
 
 \begin{lstlisting}
-nft list counter inet named_counter_demo cnt_http
-\end{lstlisting}
-
-\begin{lstlisting}
-nft reset counter inet named_counter_demo cnt_http
+nft reset counter ip filter pc1_ssh
 \end{lstlisting}
 
 \subsubsection*{NATing}
 
-\textbf{Stateful NAT}
+\textbf{Source NAT}
 
-Najbežnejší spôsob vykonávania NAT.
-
-Source NAT
-
-Používa sa pre presmerovanie prevádzky z lokálnej siete na internet pomocou NAT.
-Je nutné vytvoriť novú tabuľku POSTROUTING.
+Source NAT je možné použiť na preklad zdrojovej adresy paketov odchádzajúcich z lokálnej siete do verejnej siete. V tomto prípade budú pakety z počítačov PC1, PC2 a PC3 preložené na verejnú adresu Ubuntu servera.
+Najskôr je potrebné vytvoriť NAT tabuľku a reťazec \texttt{postrouting}.
 
 \begin{lstlisting}
-nft add table nat
-nft 'add chain nat postrouting { type nat hook postrouting priority 100 ; }'
-nft add rule nat postrouting ip saddr 192.168.1.0/24 oif eth0 snat to 1.2.3.4
+nft add table ip nat
+
+nft 'add chain ip nat postrouting { type nat hook postrouting priority srcnat; policy accept;}'
 \end{lstlisting}
 
-Destination NAT
+Následne je možné vytvoriť pravidlo pre masquerade.
+
+\begin{lstlisting}
+nft add rule ip nat postrouting ip saddr 10.0.0.0/24 oifname "ens37" masquerade
+\end{lstlisting}
+
+\textbf{Destination NAT}
+
+Destination NAT je možné využiť na sprístupnenie služby nachádzajúcej sa v lokálnej sieti z verejnej siete.
 
 \begin{lstlisting}
 nft add table nat
 nft 'add chain nat prerouting { type nat hook prerouting priority -100; }'
-nft 'add rule nat prerouting iif eth0 tcp dport { 80, 443 } dnat to 192.168.1.120'
-\end{lstlisting}
-
-Maškaráda
-
-Jedná sa o špeciálny prípad SNAT, kde sa zdrojová adresa automaticky nastaví na adresu výstupného rozhrania.
-
-\begin{lstlisting}
-nft add rule nat postrouting masquerade
-\end{lstlisting}
-
-Redirect
-
-Presmerovanie má význam len v predbežných smerovacích a výstupných reťazcoch NAT.
-
-Použitím presmerovania sa pakety posielajú na lokálny počítač.
-Ide o špeciálny prípad DNAT, kde je cieľom aktuálny počítač.
-
-\begin{lstlisting}
-nft add rule nat prerouting redirect
-nft add rule nat prerouting tcp dport 22 redirect to 2222
-nft add rule nat output tcp dport 853 redirect to 10053
-\end{lstlisting}
-
-NAT flagy
-
-random: randomize source port mapping.
-fully-random: full port randomization.
-persistent: gives a client the same source-/destination-address for each connection.
-
-\begin{lstlisting}
-nft add rule nat postrouting masquerade random,persistent
-nft add rule nat postrouting ip saddr 192.168.1.0/24 oif eth0 snat to 1.2.3.4 fully-random
-\end{lstlisting}
-
-\textbf{Stateless NAT}
-
-Tento typ NAT modifikuje každý paket podľa zadaných pravidiel bez akéhokoľvek ďalšieho sledovania stavu alebo pripojenia.
-Platí to pre mapovanie 1:1 a je rýchlejší ako stateful NAT.
-
-Musí sa vypnúť sledovanie pripojenia pre upravené pakety, začlenením slova \textbf{notrack} do pravidla.
-Týmto sa k paketu pripojí šablóna záznamu sledovania pripojenia, ktorá dá jadru conntrack pokyn aby neinicializovalo nový záznam v tabuľke conntrack.
-Je nutné použitie hooku na úrovni priority raw alebo nižšej.
-V opačnom prípade sa notrack ignoruje.
-
-Nižšie uvedená sada pravidiel ukazuje, ako prepísať cieľovú IP adresu aj port pre každý paket.
-Pravidlá ovplyvňujú všetky TCP pakety prichádzajúce na všetky rozhrania.
-
-\begin{lstlisting}
-table inet raw {
-    chain prerouting {
-        type filter hook prerouting priority raw; policy accept;
-        ip protocol tcp ip  daddr set 192.168.1.100 tcp dport set 10 notrack
-        ip6 nexthdr tcp ip6 daddr set fe00::1       tcp dport set 10 notrack
-    }
-}
+nft 'add rule nat prerouting iif ens33 tcp dport { 80, 443 } dnat to 1.2.3.2'
 \end{lstlisting}
 
 
 \subsubsection*{Rule sets and structures}
 
+Pri väčšom počte pravidiel môže byť potrebné pracovať s množinami hodnôt, ktoré sa používajú vo viacerých pravidlách. Na tento účel je možné v nftables vytvoriť pomenovaný set.
 
+Tento príkaz vytvorí zoznam IP adries, z ktorých je povolený SSH prístup.
+\begin{lstlisting}
+nft add set ip filter ssh_allowed { type ipv4_addr \; }
+\end{lstlisting}
 
+Do vytvoreného setu je následne možné pridať adresy PC4 a PC1.
+\begin{lstlisting}
+nft add element ip filter ssh_allowed { 1.2.3.2, 10.0.0.2}
+\end{lstlisting}
 
+Set je možné použiť priamo vo firewallovom pravidle.
 
+\begin{lstlisting}
+nft add rule ip filter input 
+tcp dport 22 ip saddr @ssh_allowed accept
+\end{lstlisting}
 
+Výhodou takéhoto riešenia je oddelenie samotného pravidla od zoznamu povolených adries. Zmena zoznamu preto nevyžaduje úpravu pravidla. Novú adresu je možné pridať napríklad pomocou.
 
+\begin{lstlisting}
+nft add element ip filter ssh_allowed { 10.0.0.3 }
+\end{lstlisting}
 
 \subsubsection*{Maps}
 
-Mapy ukladajú páry kľúč-hodnota, podobne ako slovníky/asociatívne polia.
-Je možné zadať pole paketu (napr. TCP port) a odkazovať na mapu, aby sa vyhľadal prvok mapy, ktorého kľúč sa zhoduje s hodnotou poľa paketu.
-Ako výsledok je vrátená hodnota tohto prvku v mape.
+Mapy umožňujú vytvárať vzťahy typu kľúč--hodnota. Na rozdiel od setov teda nejde iba o množinu povolených hodnôt, ale ku konkrétnemu kľúču je priradená konkrétna hodnota.
 
-Nasledujúce pravidlo používa mapu pre DNAT pakety na rôzne cieľové IP adresy v závislosti od cieľového UDP portu.
+V testovacom prostredí je možné tento princíp použiť pri port forwardingu. Verejné porty môžu byť namapované na jednotlivé počítače v lokálnej sieti:
 
-\begin{lstlisting}
-nft add rule ip nat prerouting dnat to tcp dport map { 80 : 192.168.1.100, 8888 : 192.168.1.101 }
-\end{lstlisting}
-
-Je možné taktiež deklarovať pomenované mapy, do ktorých potom môžeme kedykoľvek pridávať alebo odstraňovať prvky.
-Samotná mapa sa stará iba o dátové typy svojich kľúčov a hodnôt.
-
-Pre príklad najprv definujeme mapu, ktorá mapuje cieľové TCP porty na zdrojové IP adresy.
-Potom môžeme vykonať SNAT.
-Upraviť ho môžeme pridaním alebo odstránením prvkov v mape.
-Odchádzajúce pakety do TCP/80 používajú zdrojovú IP adresu 192.168.1.100, tie do TCP/8888 sú SNATované na 192.168.1.101.
+Na tento účel je možné vytvoriť pomenovanú mapu.
 
 \begin{lstlisting}
-nft add rule ip nat postrouting snat to tcp dport map @porttoip
-nft add map nat porttoip  { type inet_service: ipv4_addr\; }
-nft add element nat porttoip { 80 : 192.168.1.100, 8888 : 192.168.1.101 }
+nft add map ip nat web_servers { type inet_service : ipv4_addr \; }
 \end{lstlisting}
 
+Do mapy sa následne pridajú jednotlivé dvojice.
+\begin{lstlisting}
+nft add element ip nat web_servers { 8080 : 10.0.0.2, 8081 : 10.0.0.3, 8082 : 10.0.0.4 }
+\end{lstlisting}
+
+Mapa môže byť následne použitá pri pravidle DNAT.
+
+\begin{lstlisting}
+nft add rule ip nat prerouting iifname "ens37" tcp dport dnat to tcp dport map @web_servers
+\end{lstlisting}

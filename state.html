@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Nftables - súčasný stav</title>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <meta content="" name="keywords">
+    <meta content="" name="description">
+
+    <!-- Google Web Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600&family=Nunito:wght@600;700;800&family=Pacifico&display=swap" rel="stylesheet">
+
+    <!-- Icon Font Stylesheet -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.10.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.4.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Libraries Stylesheet -->
+    <link href="lib/animate/animate.min.css" rel="stylesheet">
+    <link href="lib/owlcarousel/assets/owl.carousel.min.css" rel="stylesheet">
+    <link href="lib/tempusdominus/css/tempusdominus-bootstrap-4.min.css" rel="stylesheet" />
+
+    <!-- Customized Bootstrap Stylesheet -->
+    <link href="css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Template Stylesheet -->
+    <link href="css/style.css" rel="stylesheet">
+</head>
+
+<body>
+<div class="container-xxl bg-white p-0">
+    <!-- Spinner Start -->
+    <div id="spinner" class="show bg-white position-fixed translate-middle w-100 vh-100 top-50 start-50 d-flex align-items-center justify-content-center">
+        <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status">
+            <span class="sr-only">Loading...</span>
+        </div>
+    </div>
+    <!-- Spinner End -->
+
+
+    <!-- Navbar & Hero Start -->
+    <div class="container-xxl position-relative p-0">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark px-4 px-lg-5 py-3 py-lg-0">
+            <a href="" class="navbar-brand p-0">
+                <img src="img/logo.png" alt="Logo">
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse">
+                <span class="fa fa-bars"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarCollapse">
+                <div class="navbar-nav ms-auto py-0 pe-4">
+                    <a href="index.html" class="nav-item nav-link">Úvod</a>
+                    <a href="state.html" class="nav-item nav-link active">Súčasný stav</a>
+                    <a href="solution.html" class="nav-item nav-link">Riešenie</a>
+                    <a href="conclusion.html" class="nav-item nav-link">Záver</a>
+                    <a href="references.html" class="nav-item nav-link">Referencie</a>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-xxl py-5 bg-dark hero-header mb-5">
+            <div class="container text-center my-5 py-5 pb-4">
+                <h1 class="display-3 text-white animated slideInLeft">Pokročilá konfigurácia nftables s využitím nft</h1>
+            </div>
+        </div>
+    </div>
+    <!-- Navbar & Hero End -->
+
+    <!-- About Start -->
+    <div class="container-xxl py-5">
+        <div class="container">
+            <div class="row g-1 align-items-center">
+                <div class="col-lg-12">
+                    <h5 class="section-title ff-secondary text-start text-primary fw-normal">Súčasný stav</h5>
+                    <h1 class="mb-4">Firewall</h1>
+                    <p class="mb-4">Firewall je hardvér, softvér alebo kombinácia oboch, ktorý sa používa na zabránenie neoprávnenému prístupu programov alebo sieťových používateľov k súkromnej sieti a/alebo prístupu k jednému počítaču.</p>
+
+                    <p class="mb-4">Hardvérový firewall funguje väčšinou v kombinácii so smerovačom/prepínačom cez Ethernet porty. Typicky sú založené na Linuxe a pravidlá sú konfigurované pomocou skriptov. Sú menej flexibilné ako softvérové firewally, zato však poskytujú viac funkcií.</p>
+
+                    <p class="mb-4">Softvérový firewall na Windowse poskytuje množstvo riešení, typicky sa používa ako antivírusový program. Na Linuxe na nazýva Netfilter a je popísaný nižšie.</p>
+
+                    Rozlišujeme niekoľko typov firewallov:
+                    <ul>
+                        <li><b>Packet filter</b> - funguje iba na IP vrstve, rozhodnutia sú vykonané na základe zdrojovej a cieľovej IP adresy, pokročilé filtre môžu pracovať s vyššími vrstvami (link a transport), umožňuje lepšie možnosti nastavenia, dokáže kontrolovať konkrétne poskytovanie služieb, má vyšší výkon pri spracovaní požiadaviek. Pre zmenu konfigurácie nie je nutné zastaviť bežiace aplikácie.</li>
+                        <li><b>Stateful firewall</b> - uchováva tabuľku všetkých naviazaných spojení, slúži na detekciu, či sú pakety súčasťou otvoreného spojenia alebo nie. Pre zmenu konfigurácie nie je nutné zastaviť bežiace aplikácie.</li>
+                        <li><b>Application proxy</b> - funguje na aplikačnej vrstve. Umožňuje identifikáciu užívateľov, každá služba musí používať separátne proxy, čo si vyžaduje upravenie klientskych programov.</li>
+                    </ul>
+
+                    <h1 class="mb-4 mt-4">Netfilter</h1>
+                    <p class="mb-4">Netfilter je nástroj, ktorý umožňuje ovládať a sledovať prevádzku sieťových rozhraní Linuxových distribúcií.
+                        Je možné ho ovládať pomocou nástroja Iptables alebo Nftables.
+                        Konfigurácia sa vykonáva pomocou pravidiel, podľa ktorých sa Netfilter rozhoduje, čo sa bude s daným paketom robiť.
+                        Každé pravidlo patrí do jednej z tabuliek a vzťahuje sa na jeden reťazec.
+                        Každá z tabuliek obsahuje preddefinované reťazce odpovedajúce niektorej z frází spracovávania paketu.
+                        Pokiaľ nie je nájdené vyhovujúce pravidlo, použije sa východzia akcia pre reťazec.</p>
+
+                    Pakety putujú Netfiltrom pevne danou cestou a je možné ich kontrolovať v piatich rôznych fázach:
+                    <ul>
+                        <li><b>PREROUTING</b> - novo prichádzajúce pakety, ktoré ešte neprešli smerovaním. Je u nich možné zmeniť cieľovú IP adresu a port. Po smerovaní pokračujú buď do INPUT alebo do FORWARD.</li>
+                        <li><b>INPUT</b> - prichádzajúce pakety, ktoré prešli smerovaním a sú určené pre nejakú lokálnu službu. Je možné určiť, z ktorého rozhrania prišli. Pokiaľ to pravidlá dovolia, budú predané konkrétnej aplikácii.</li>
+                        <li><b>OUTPUT</b> - lokálne vytvorené odchádzajúce pakety, ktoré ešte neprešli smerovaním. Je možné zistiť, ktorým rozhraním budú pravdepodobne odoslané. Po smerovaní pokračujú do POSTROUTING.</li>
+                        <li><b>FORWARD</b> - pakety, ktoré prešli smerovaním a sú určené inému počítači. Mali by sa preposlať ďalej. Je známe vstupné aj výstupné rozhranie. Pokiaľ je preposielanie schválené, pokračujú do POSTROUTING. Preposielanie sa musí povoliť priamo v jadre.</li>
+                        <li><b>POSTROUTING</b> - pakety, ktoré prešli smerovaním a opustia počítač. Je možné zmeniť odchádzajúcu IP adresu.</li>
+                    </ul>
+
+                    <h1 class="mb-4 mt-4">IPtables</h1>
+
+                    IPtables pracuje s tromi základními tabuľkami:
+                    <ul>
+                        <li><b>filter</b> - východzia tabuľka, je určená k filtrovaniu prichádzajúcich paketov. Sú v nej dostupné reťazce INPUT, OUTPUT a FORWARD.</li>
+                        <li><b>nat</b> - tabuľka používaná pre preklad adries v reťazcoch PREROUTING a POSTROUTING, menej často aj v OUTPUT.</li>
+                        <li><b>mangle</b> - v tejto tabuľke je možné meniť niektoré ďalšie hodnoty v IP hlavičke (TOS, TTL) a označiť pakety. Značka nie je súčasťou paketu a zaniká s odchodom paketu. Pracuje so všetkými piatimi definovanými reťazcami.</li>
+                    </ul>
+
+                    Ďalej je nutné uviesť, čo sa má s paketom stať. Medzi základné akcie patrí:
+                    <ul>
+                        <li><b>ACCEPT</b> - paket je schválený a pokračuje ďalej v ceste.</li>
+                        <li><b>DROP</b> - paket je zahodený.</li>
+                        <li><b>REJECT</b> - paket je zahodený a generuje sa icmp správa.</li>
+                        <li><b>názov iného reťazca</b> - spracovanie paketu sa predá inému reťazci.</li>
+                        <li><b>RETURN</b> - vráti sa do predchádzajúceho reťazca a pokračuje nasledujúcim paketom alebo pokiaľ sa nie je kam vrátiť, postupuje sa podľa východzieho pravidla pre reťazec.</li>
+                        <li><b>QUEUE</b> - predá paket užívateľskému rozhraniu.</li>
+                        <li><b>DNAT</b> - mení cieľovú adresu alebo port paketu.</li>
+                        <li><b>SNAT</b> - mení zdrojovú adresu alebo port paketu.</li>
+                        <li><b>MASQUARADE</b> - podobné SNAT, ale adresa sa zisťuje zo zadaného rozhrania.</li>
+                        <li><b>REDIRECT</b> - zmení cieľovú adresu na svoju, prípadne zmení aj cieľový port.</li>
+                        <li><b>TARPIT</b> - otvorí TCP spojenie a okamžite nastaví veľkosť okna na nula. Ignoruje pokusy vzdialenej strany o uzavrenie spojenia. Po 12 - 24 minútach je spojenie druhou stranou násilne ukončené.</li>
+                    </ul>
+
+                    <img src="img/nftables.png">
+
+                    <h1 class="mb-4 mt-4">Nftables</h1>
+
+                    <p class="mb-4">Základom Nftables je virtuálny stroj v jadre, ktorý je schopný spracovávať bytecode, na rozdie od IPtables, ktoré pracujú na znalosti princípov a protokolov.
+                        Základný nástroj sa volá nft, pričom existuje kompatibilná vrstva s IPtables.
+                        Narozdiel od IPtables tabuľky reťazce nie sú fixné, čo umožňuje definovať viacero akcií v rámci jedného pravidla.</p>
+
+                    <p class="mb-4">Tabuľky sú najvšeobecnejší objekt v Nftables a neexistujú žiadne predvolené tabuľky.
+                        Každá tabuľka má pevne stanovenú skupinu adries, pre ktoré platia, ktorými sú \textbf{ip, ip6, inet, arp, bridge}.
+                        Skupina inet dokáže spracovávať IPv4 aj IPv6 pravidlá.</p>
+
+                    <p class="mb-4">Účelom reťazcov je dodržiavať pravidlá.
+                        Narozdiel od IPtables nemajú Nftables žiadne preddefinované reťazce.
+                        Preto ak ich nedefinujeme a nezavesíme na správne miesto v network stacku (hook) nebude cez ne prechádzať žiadna prevádzka. \cite{nftables-chains}</p>
+
+                    Existujú dva typy reťazcov:
+                    <ul>
+                        <li><b>base</b> - fungujú ako vstupný bod a sú zavesené na uvedených bodoch v stacku.</li>
+                        <br>
+                        Možné typy base reťazcov:
+                        <ul>
+                            <li><b>filter</b> - slúži pre filtrovanie paketov. Podporuje všetky skupiny.</li>
+                            <li><b>route</b> - používa sa pre presmerovanie paketov, ak sa zmení pole IP hlavičky alebo značka paketu. Podobné tabuľke mangle pri IPtables, ale iba pre OUTPUT hook. Podporované sú skupiny ip, ip6 a inet.</li>
+                            <li><b>nat</b> - používa sa pre preklad adries. Do tohto reťazca sa dostane iba prvý paket, ostatné pakety ho obchádzajú. Nie je preto určené pre filtrovanie prevádzky. Podporuje skupiny arp a bridge.</li>
+                        </ul>
+
+                        <br>
+                        Možné typy hookov:
+                        <ul>
+                            <li><b>INGRESS</b> - vidí pakety ihneď po odoslaní zo sieťovej karty, ešte pred PREROUTING. Zavedený od Linux kernelu 4.2/5.10.</li>
+                            <li><b>PREROUTING</b> - novo prichádzajúce pakety, ktoré ešte neprešli smerovaním. Je u nich možné zmeniť cieľovú IP adresu a port. Po smerovaní pokračujú buď do INPUT alebo do FORWARD.</li>
+                            <li><b>INPUT</b> - prichádzajúce pakety, ktoré prešli smerovaním a sú určené pre nejakú lokálnu službu. Je možné určiť, z ktorého rozhrania prišli. Pokiaľ to pravidlá dovolia, budú predané konkrétnej aplikácii.</li>
+                            <li><b>OUTPUT</b> - lokálne vytvorené odchádzajúce pakety, ktoré ešte neprešli smerovaním. Je možné zistiť, ktorým rozhraním budú pravdepodobne odoslané. Po smerovaní pokračujú do POSTROUTING.</li>
+                            <li><b>FORWARD</b> - pakety, ktoré prešli smerovaním a sú určené inému počítači. Mali by sa preposlať ďalej. Je známe vstupné aj výstupné rozhranie. Pokiaľ je preposielanie schválené, pokračujú do POSTROUTING. Preposielanie sa musí povoliť priamo v jadre.</li>
+                            <li><b>POSTROUTING</b> - pakety, ktoré prešli smerovaním a opustia počítač. Je možné zmeniť odchádzajúcu IP adresu.</li>
+                        </ul>
+                        <br>
+                        <li><b>regular</b> - nie sú nikde priamo pripojené a používajú sa pre presmerovanie prevádzky ostatným reťazcov.</li>
+                    </ul>
+
+                    <img src="img/nf-hooks.png">
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- About End -->
+
+    <!-- Footer Start -->
+    <div class="container-fluid bg-dark text-light footer pt-5 mt-5 wow fadeIn" data-wow-delay="0.1s">
+        <div class="container">
+            <div class="copyright">
+                <div class="row">
+                    <div class="col-md-6 text-center text-md-start mb-3 mb-md-0">
+                        Filip Rosa (ROS0108) &copy; Pokročilá konfigurácia nftables s využitím nft
+                        <br>
+                        <!--/*** This template is free as long as you keep the footer author’s credit link/attribution link/backlink. If you'd like to use the template without the footer author’s credit link/attribution link/backlink, you can purchase the Credit Removal License from "https://htmlcodex.com/credit-removal". Thank you for your support. ***/-->
+                        Designed By <a class="border-bottom" href="https://htmlcodex.com">HTML Codex</a><br><br>
+                        Distributed By <a class="border-bottom" href="https://themewagon.com" target="_blank">ThemeWagon</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Footer End -->
+</div>
+
+<!-- JavaScript Libraries -->
+<script src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="lib/wow/wow.min.js"></script>
+<script src="lib/easing/easing.min.js"></script>
+<script src="lib/waypoints/waypoints.min.js"></script>
+<script src="lib/counterup/counterup.min.js"></script>
+<script src="lib/owlcarousel/owl.carousel.min.js"></script>
+<script src="lib/tempusdominus/js/moment.min.js"></script>
+<script src="lib/tempusdominus/js/moment-timezone.min.js"></script>
+<script src="lib/tempusdominus/js/tempusdominus-bootstrap-4.min.js"></script>
+
+<!-- Template Javascript -->
+<script src="js/main.js"></script>
+</body>
+
+</html>

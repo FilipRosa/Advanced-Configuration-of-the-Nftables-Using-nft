@@ -93,8 +93,8 @@ Existujú dva typy reťazcov:
     \newpage
     Možné typy hookov:
     \begin{itemize}
-        \item \textbf{INGRESS} - vidí pakety ihneď po odoslaní zo sieťovej karty, ešte pred PREROUTING. Zavedený od Linux kernelu 4.2/5.10.
-        \item \textbf{PREROUTING} - novo prichádzajúce pakety, ktoré ešte neprešli smerovaním. Je u nich možné zmeniť cieľovú IP adresu a port. Po smerovaní pokračujú buď do INPUT alebo do FORWARD.
+    \item \textbf{INGRESS} - vidí pakety ihneď po odoslaní zo sieťovej karty, ešte pred PREROUTING. Zavedený od Linux kernelu 4.2/5.10.
+    \item \textbf{PREROUTING} - novo prichádzajúce pakety, ktoré ešte neprešli smerovaním. Je u nich možné zmeniť cieľovú IP adresu a port. Po smerovaní pokračujú buď do INPUT alebo do FORWARD.
     \item \textbf{INPUT} - prichádzajúce pakety, ktoré prešli smerovaním a sú určené pre nejakú lokálnu službu. Je možné určiť, z ktorého rozhrania prišli. Pokiaľ to pravidlá dovolia, budú predané konkrétnej aplikácii.
     \item \textbf{OUTPUT} - lokálne vytvorené odchádzajúce pakety, ktoré ešte neprešli smerovaním. Je možné zistiť, ktorým rozhraním budú pravdepodobne odoslané. Po smerovaní pokračujú do POSTROUTING.
     \item \textbf{FORWARD} - pakety, ktoré prešli smerovaním a sú určené inému počítači. Mali by sa preposlať ďalej. Je známe vstupné aj výstupné rozhranie. Pokiaľ je preposielanie schválené, pokračujú do POSTROUTING. Preposielanie sa musí povoliť priamo v jadre.

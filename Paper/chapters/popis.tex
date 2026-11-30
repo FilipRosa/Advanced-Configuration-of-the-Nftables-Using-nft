@@ -2,18 +2,20 @@
 \subsection{Testovacie prostredie}
 
 Pre praktickú ukážku bolo vytvorené nasledujúce testovacie prostredie, ktoré vidno na obrázku.
-Pozostáva z lokálnej a verejnej siete, ktoré sú prepojené Ubuntu serverom, čo je prvok, ktorý zabezpečuje filtrovanie právádzky.
+Pozostáva z lokálnej a verejnej siete, ktoré sú prepojené Ubuntu serverom, čo je prvok, ktorý zabezpečuje filtrovanie prevádzky.
 Všetky IP adresy a rozhrania je možné vyčítať z obrázku.
+
+Pred začatím práce je potrebné nakonfigurovať všetky IP adresy a rozhrania a zapnúť preposielanie IPv4 paketov.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.8\linewidth]{images/testbed.png}
+    \includegraphics[width=0.7\linewidth]{images/testbed.png}
     \caption{Testovacie prostredie}
 \end{figure}
 
 \subsection{Základné techniky}
 
-Vytvoríme si tabuľku filter a základné reťazce.
+Vytvoríme tabuľku filter a základné reťazce.
 
 \textit{Poznámka:} vnútri bloku \{...\}  sa musia všetky ; escapovať.
 Shell taktiež odstraňuje dvojité úvodzovky, všetky reťazce sa preto musia zapisovať do jednoduchých úvodzoviek.
@@ -29,14 +31,14 @@ Nastavíme pravidlo tak, aby všetko, čo nie je explicitne akceptované bolo za
 nft add chain ip filter input { policy drop \; }
 \end{lstlisting}
 
-Môžeme pridať pravidlo pre zahodenie všetkého určeného pre firewall okrem paketov z 1.2.3.2.
-\begin{lstlisting}
-nft add rule ip filter input ip saddr 1.2.3.2 accept
-\end{lstlisting}
+Ak chceme SSH povoliť iba z 1.2.3.2, a zároveň zachovať loopback a už vytvorené spojenia, môžeme využiť nasledujúce príkazy.
 
-Ak chceme zakázať prístup k SSH okrem zdroju 1.2.3.2.
 \begin{lstlisting}
-nft insert rule ip filter input tcp dport 22 drop
+nft flush chain ip filter input
+nft add rule ip filter input iifname "lo" accept
+nft add rule ip filter input ct state established,related accept
+nft add rule ip filter input ip saddr 1.2.3.2 tcp dport 22 accept
+nft add rule ip filter input tcp dport 22 drop
 \end{lstlisting}
 
 Nasledujúcimi pravidlami si zobrazíme alebo vymažeme jednotlivé tabuľky.
@@ -66,7 +68,7 @@ nft add rule ip filter ssh_rules drop
 
 Counter počíta celkový počet paketov aj celkový počet bajtov, ktoré zaznamenal od posledného resetovania. Je možné ho pridať ku konkrétnemu pravidlu a následne sledovať, koľkokrát bolo dané pravidlo použité.
 
-Nasledujúci príklad počíta SSH prevádzku smerujúcu z PC1 do verejnej siete.
+Nasledujúci príklad počíta prevádzku smerujúcu z PC1 do verejnej siete.
 
 \begin{lstlisting}
 nft add counter ip filter pc1_to_pc4
@@ -77,13 +79,13 @@ nft add rule ip filter forward ip saddr 10.0.0.2 ip daddr 1.2.3.2 counter name p
 Po vytvorení pravidla je možné si zobraziť hodnotu počítadla.
 
 \begin{lstlisting}
-nft list counter ip filter pc1_ssh
+nft list counter ip filter pc1_to_pc4
 \end{lstlisting}
 
 Pre vynulovanie počítadla použijeme nasledujúci príkaz.
 
 \begin{lstlisting}
-nft reset counter ip filter pc1_ssh
+nft reset counter ip filter pc1_to_pc4
 \end{lstlisting}
 
 \subsubsection*{NATing}
@@ -95,7 +97,6 @@ Najskôr je potrebné vytvoriť NAT tabuľku a reťazec \texttt{postrouting}.
 
 \begin{lstlisting}
 nft add table ip nat
-
 nft 'add chain ip nat postrouting { type nat hook postrouting priority srcnat; policy accept;}'
 \end{lstlisting}
 
@@ -105,20 +106,9 @@ Následne je možné vytvoriť pravidlo pre masquerade.
 nft add rule ip nat postrouting ip saddr 10.0.0.0/24 oifname "ens37" masquerade
 \end{lstlisting}
 
-\textbf{Destination NAT}
-
-Destination NAT je možné využiť na sprístupnenie služby nachádzajúcej sa v lokálnej sieti z verejnej siete.
-
-\begin{lstlisting}
-nft add table nat
-nft 'add chain nat prerouting { type nat hook prerouting priority -100; }'
-nft 'add rule nat prerouting iif ens33 tcp dport { 80, 443 } dnat to 1.2.3.2'
-\end{lstlisting}
-
-
 \subsubsection*{Rule sets and structures}
 
-Pri väčšom počte pravidiel môže byť potrebné pracovať s množinami hodnôt, ktoré sa používajú vo viacerých pravidlách. Na tento účel je možné v nftables vytvoriť pomenovaný set.
+Pri väčšom počte pravidiel môže byť potrebné pracovať s množinami hodnôt, ktoré sa používajú vo viacerých pravidlách. Na tento účel je možné v nftables vytvoriť rule set.
 
 Tento príkaz vytvorí zoznam IP adries, z ktorých je povolený SSH prístup.
 \begin{lstlisting}
@@ -133,23 +123,25 @@ nft add element ip filter ssh_allowed { 1.2.3.2, 10.0.0.2}
 Set je možné použiť priamo vo firewallovom pravidle.
 
 \begin{lstlisting}
-nft add rule ip filter input 
-tcp dport 22 ip saddr @ssh_allowed accept
+nft add rule ip filter input tcp dport 22 ip saddr @ssh_allowed accept
 \end{lstlisting}
 
-Výhodou takéhoto riešenia je oddelenie samotného pravidla od zoznamu povolených adries. Zmena zoznamu preto nevyžaduje úpravu pravidla. Novú adresu je možné pridať napríklad pomocou.
+Výhodou takéhoto riešenia je oddelenie samotného pravidla od zoznamu povolených adries. Zmena zoznamu preto nevyžaduje úpravu pravidla. Novú adresu je možné pridať napríklad pomocou nasledujúceho príkazu.
 
 \begin{lstlisting}
 nft add element ip filter ssh_allowed { 10.0.0.3 }
+\end{lstlisting}
+
+Odstránenie elementu vykonáme nasledovným príkazom.
+\begin{lstlisting}
+nft delete element ip filter ssh_allowed { 10.0.0.3 }
 \end{lstlisting}
 
 \subsubsection*{Maps}
 
 Mapy umožňujú vytvárať vzťahy typu kľúč--hodnota. Na rozdiel od setov teda nejde iba o množinu povolených hodnôt, ale ku konkrétnemu kľúču je priradená konkrétna hodnota.
 
-V testovacom prostredí je možné tento princíp použiť pri port forwardingu. Verejné porty môžu byť namapované na jednotlivé počítače v lokálnej sieti:
-
-Na tento účel je možné vytvoriť pomenovanú mapu.
+Nasledujúci príklad ukazuje mapovanie čísla portu na IP adresu. Na tento účel je možné vytvoriť pomenovanú mapu.
 
 \begin{lstlisting}
 nft add map ip nat web_servers { type inet_service : ipv4_addr \; }
@@ -160,8 +152,18 @@ Do mapy sa následne pridajú jednotlivé dvojice.
 nft add element ip nat web_servers { 8080 : 10.0.0.2, 8081 : 10.0.0.3, 8082 : 10.0.0.4 }
 \end{lstlisting}
 
-Mapa môže byť následne použitá pri pravidle DNAT.
-
+Mapu zobrazíme nasledovným príkazom.
 \begin{lstlisting}
-nft add rule ip nat prerouting iifname "ens37" tcp dport dnat to tcp dport map @web_servers
+nft list map ip nat web_servers
+\end{lstlisting}
+
+Môžeme odstrániť celú mapu alebo len konkrétny prvok.
+\begin{lstlisting}
+nft delete element ip nat web_servers { 8083 }
+nft delete map ip nat web_servers
+\end{lstlisting}
+
+Medzi praktické použitie danej mapy môžeme zaradiť presmerovanie portov pomocou DNAT.
+\begin{lstlisting}
+nft add rule ip nat prerouting dnat to tcp dport map @web_servers
 \end{lstlisting}
